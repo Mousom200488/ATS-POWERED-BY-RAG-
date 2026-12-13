@@ -1,0 +1,65 @@
+# Environment
+.env
+.env.*
+
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# IDE
+.vscode/
+
+# Logs
+*.log
+
+# Uploaded resumes
+storage/resumes/*
+
+# Local runtime data and databases
+storage/**
+*.sqlite
+*.sqlite3
+*.db
+
+# Resume and candidate data must stay local
+ALL RESUME/
+test-data/
+*.pdf
+*.docx
+*.doc
+*.xlsx
+
+# Local environments, caches, and editor state
+.venv*/
+venv*/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.vscode/
+__pycache__/
+*.py[cod]
+
+# Local backups, exports, and review workspaces
+backups/
+ZIP FILES/
+query-*-review/
+query-*-review-v*/
+ATS-*-REVIEW.txt
+ATS_*_REVIEW.txt
+ATS-*.txt
+ATS_*.txt
+*.backup
+*.backup_*
+*.log
+
+# OS/editor artifacts
+.DS_Store
+Thumbs.db
+
+# Temporary files
+tmp/
+temp/

@@ -1,0 +1,284 @@
+
+name: ats-system
+
+services:
+
+  postgres:
+    build:
+      context: ./database
+      dockerfile: Dockerfile
+    image: ats-postgres-pgvector:16
+    container_name: ats-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - ats-network
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  embedding-service:
+    build:
+      context: ./services/embedding-service
+      dockerfile: Dockerfile
+    image: ats-embedding-service:1.0
+    container_name: ats-embedding-service
+    restart: unless-stopped
+    environment:
+      BATCH_SIZE: "16"
+      EMBEDDING_DIMENSION: "1024"
+      MAX_RETRIES: "3"
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      OLLAMA_MODEL: ${EMBEDDING_MODEL}
+      OLLAMA_TIMEOUT_SECONDS: "180"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8005:8005"
+    networks:
+      - ats-network
+
+  retrieval-service:
+    build:
+      context: ./services/retrieval-service
+      dockerfile: Dockerfile
+    image: ats-retrieval-service:1.0
+    container_name: ats-retrieval-service
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      EMBEDDING_DIMENSION: "1024"
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL}
+      TOP_K: ${TOP_K}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8006:8006"
+    networks:
+      - ats-network
+
+  context-builder:
+    build:
+      context: ./services/context-builder
+      dockerfile: Dockerfile
+    image: ats-context-builder:1.0
+    container_name: ats-context-builder
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8007:8007"
+    networks:
+      - ats-network
+
+  llm-gateway:
+    build:
+      context: ./services/llm-gateway
+      dockerfile: Dockerfile
+    image: ats-llm-gateway:1.0
+    container_name: ats-llm-gateway
+    restart: unless-stopped
+    environment:
+      LLM_MODEL: ${LLM_MODEL}
+      OLLAMA_TIMEOUT_SECONDS: ${OLLAMA_TIMEOUT_SECONDS}
+      OLLAMA_URL: http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8008:8008"
+    networks:
+      - ats-network
+
+  grounding-validator:
+    build:
+      context: ./services/grounding-validator
+      dockerfile: Dockerfile
+    image: ats-grounding-validator:1.0
+    container_name: ats-grounding-validator
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8009:8009"
+    networks:
+      - ats-network
+
+  document-parser:
+    build:
+      context: ./services/document-parser
+      dockerfile: Dockerfile
+    image: ats-document-parser:1.0
+    container_name: ats-document-parser
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8003:8003"
+    networks:
+      - ats-network
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/health', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  chunking-engine:
+    build:
+      context: ./services/chunking-engine
+      dockerfile: Dockerfile
+    image: ats-chunking-engine:1.0
+    container_name: ats-chunking-engine
+    restart: unless-stopped
+    environment:
+      TOKENIZER_MODEL: Qwen/Qwen3-Embedding-0.6B
+      TARGET_CHUNK_SIZE: "400"
+      CHUNK_OVERLAP: "60"
+      MIN_CHUNK_SIZE: "80"
+      MAX_CHUNK_SIZE: "600"
+      SERVICE_HOST: "0.0.0.0"
+      SERVICE_PORT: "8004"
+    ports:
+      - "127.0.0.1:8004:8004"
+    networks:
+      - ats-network
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8004/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: ats-backend:1.0
+    container_name: ats-backend
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV}
+      APP_NAME: ${APP_NAME}
+      DEBUG: ${DEBUG}
+
+      DATABASE_URL: ${DATABASE_URL}
+
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+
+      DOCUMENT_PARSER_URL: http://document-parser:8003
+      CHUNKING_SERVICE_URL: http://chunking-engine:8004
+      EMBEDDING_SERVICE_URL: http://embedding-service:8005
+      RETRIEVAL_SERVICE_URL: http://retrieval-service:8006
+      CONTEXT_BUILDER_URL: http://context-builder:8007
+      LLM_GATEWAY_URL: http://llm-gateway:8008
+      GROUNDING_VALIDATOR_URL: http://grounding-validator:8009
+
+      OLLAMA_URL: http://host.docker.internal:11434
+      OLLAMA_TIMEOUT_SECONDS: ${OLLAMA_TIMEOUT_SECONDS}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL}
+      LLM_MODEL: ${LLM_MODEL}
+      EMBEDDING_DIMENSION: ${EMBEDDING_DIMENSION}
+
+      CHUNK_SIZE: ${CHUNK_SIZE}
+      CHUNK_OVERLAP: ${CHUNK_OVERLAP}
+      TOP_K: ${TOP_K}
+      INITIAL_RETRIEVAL_TOP_K: ${INITIAL_RETRIEVAL_TOP_K:-50}
+      INITIAL_RETRIEVAL_CANDIDATE_LIMIT: ${INITIAL_RETRIEVAL_CANDIDATE_LIMIT:-100}
+      FINAL_CONTEXT_TOP_K: ${FINAL_CONTEXT_TOP_K:-5}
+      GLOBAL_SEARCH_TOP_K: ${GLOBAL_SEARCH_TOP_K:-200}
+      GLOBAL_SEARCH_CANDIDATE_LIMIT: ${GLOBAL_SEARCH_CANDIDATE_LIMIT:-200}
+      GLOBAL_SEARCH_MAX_CANDIDATES: ${GLOBAL_SEARCH_MAX_CANDIDATES:-25}
+      EVIDENCE_PER_CANDIDATE: ${EVIDENCE_PER_CANDIDATE:-3}
+      CONTEXT_MAX_TOKENS: ${CONTEXT_MAX_TOKENS:-3000}
+      MAX_UPLOAD_SIZE_MB: "10"
+      RESUME_STORAGE_PATH: /app/storage/resumes
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    volumes:
+      - resume_data:/app/storage/resumes
+
+    networks:
+      - ats-network
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      document-parser:
+        condition: service_healthy
+      chunking-engine:
+        condition: service_healthy
+      embedding-service:
+        condition: service_healthy
+      retrieval-service:
+        condition: service_healthy
+      context-builder:
+        condition: service_healthy
+      llm-gateway:
+        condition: service_healthy
+      grounding-validator:
+        condition: service_healthy
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=5)"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: ats-frontend:1.0
+    container_name: ats-frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - ats-network
+
+
+networks:
+  ats-network:
+    external: true
+    name: ats-network
+
+volumes:
+  postgres_data:
+    external: true
+    name: ats-postgres-data
+
+  resume_data:
+    name: ats-resume-data

@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATS | Recruiter Workspace</title>
+<style>
+:root {
+ --navy:#14243b;--blue:#315efb;--bg:#f4f7fb;--white:#fff;
+ --text:#192b43;--muted:#718096;--border:#e5eaf1;
+ --green:#12845b;--red:#c34444;--orange:#bd7920;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+ font-family:Inter,Segoe UI,Arial,sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.app{display:flex;min-height:100vh}
+.sidebar{width:245px;background:var(--navy);color:white;
+ padding:25px 16px;flex-shrink:0}
+.brand{font-size:22px;font-weight:800;padding:8px 12px 32px}
+.brand span{color:#91aaff}
+.nav-label{font-size:10px;letter-spacing:1.5px;color:#9aabc0;
+ padding:12px}
+.nav button{display:flex;align-items:center;gap:12px;width:100%;
+ border:0;background:transparent;color:#cbd5e1;padding:13px 14px;
+ border-radius:9px;text-align:left;margin:3px 0}
+.nav button.active,.nav button:hover{background:#263b59;color:white}
+.nav .ico{width:20px;text-align:center}
+.sidebar-bottom{margin-top:40px;padding:14px;color:#91a2b8;
+ font-size:12px;border-top:1px solid #34455c}
+.main{flex:1;min-width:0}
+.topbar{height:72px;background:white;border-bottom:1px solid var(--border);
+ display:flex;align-items:center;justify-content:space-between;
+ padding:0 30px;position:sticky;top:0;z-index:5}
+.topbar h2{font-size:17px;margin:0}
+.top-actions{display:flex;align-items:center;gap:14px}
+.avatar{width:36px;height:36px;border-radius:50%;background:#e8edff;
+ color:var(--blue);display:grid;place-items:center;font-weight:700}
+.content{padding:28px 32px;max-width:1500px;margin:auto}
+.page{display:none}.page.active{display:block}
+.page-heading{display:flex;justify-content:space-between;align-items:center;
+ gap:16px;margin-bottom:24px;flex-wrap:wrap}
+h1{font-size:25px;margin:0 0 7px}
+.subtitle{color:var(--muted);font-size:13px}
+.btn{border:1px solid var(--border);border-radius:8px;padding:10px 15px;
+ background:white;color:var(--text);font-weight:600}
+.btn-primary{background:var(--blue);color:white;border-color:var(--blue)}
+.btn:hover{filter:brightness(.97)}
+.grid{display:grid;gap:18px}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:22px}
+.card{background:white;border:1px solid var(--border);border-radius:12px;
+ padding:20px;min-width:0}
+.stat-label{font-size:12px;color:var(--muted)}
+.stat-value{font-size:29px;font-weight:750;margin:12px 0 5px}
+.stat-note{font-size:11px;color:var(--muted)}
+.two-col{grid-template-columns:1.5fr 1fr}
+.card-title{font-weight:700;margin-bottom:16px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.field{border:1px solid var(--border);border-radius:8px;padding:11px 12px;
+ background:white;color:var(--text);min-width:0}
+.search{min-width:240px;flex:1}
+.table-wrap{overflow-x:auto;background:white;border:1px solid var(--border);
+ border-radius:12px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th{text-align:left;background:#f8fafd;color:var(--muted);font-size:11px;
+ text-transform:uppercase;letter-spacing:.5px}
+td,th{padding:15px 17px;border-bottom:1px solid var(--border);font-size:13px}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#fafcff}
+.link{color:var(--blue);font-weight:650;cursor:pointer}
+.badge{display:inline-flex;border-radius:20px;padding:5px 9px;
+ font-size:11px;font-weight:700;background:#edf1f7;color:#526174}
+.badge.green{background:#e5f6ee;color:var(--green)}
+.badge.red{background:#fceaea;color:var(--red)}
+.badge.orange{background:#fff3df;color:var(--orange)}
+.muted{color:var(--muted)}
+.empty{text-align:center;padding:38px;color:var(--muted)}
+.upload-box{border:2px dashed #cbd5e1;border-radius:12px;padding:35px;
+ text-align:center;background:#fbfcff}
+.upload-box input{margin:18px auto}
+.upload-mode-bar{display:flex;gap:8px;margin-bottom:14px}
+.bulk-row{display:grid;grid-template-columns:1fr 1fr 1fr 1.3fr 1.5fr 1.5fr auto;gap:10px;align-items:end;padding:14px;border:1px solid var(--border);border-radius:10px;margin:12px 0;background:#fbfcff}
+.bulk-field label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px}
+.bulk-field input{width:100%;min-height:40px}
+.bulk-row .remove-row{padding:9px 11px}
+.bulk-results{margin-top:14px}
+.profile-grid{grid-template-columns:1fr 2fr}
+.profile-phone{font-size:13px;color:var(--muted);margin-top:10px}
+.chat-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px}
+.assistant-layout{display:grid;grid-template-columns:minmax(380px,1.5fr) minmax(280px,.95fr) minmax(250px,.8fr);gap:18px;align-items:stretch}
+.role-brief-card{height:fit-content}
+.role-brief-card textarea{width:100%;min-height:210px;resize:vertical}
+.role-brief-status{font-size:12px;margin-top:10px}
+.search-layout{display:grid;grid-template-columns:minmax(340px,.9fr) minmax(0,1.2fr);gap:18px;align-items:start}
+.search-questions-pane{position:sticky;top:90px;max-height:calc(100vh - 112px);overflow:auto}
+.search-results-pane{min-height:540px}
+#questionCatalog{margin-top:14px;max-height:58vh;overflow:auto;padding-right:4px}
+#globalResults{max-height:calc(100vh - 245px);overflow:auto;padding-right:5px}
+.search-results-pane .candidate-result{margin:12px 0}
+.chat-card{display:flex;flex-direction:column;min-height:580px}
+.chat-messages{flex:1;overflow:auto;max-height:510px;padding:8px 0}
+.message{padding:14px 16px;border-radius:12px;margin:10px 0;
+ max-width:90%;font-size:13px;line-height:1.65;white-space:pre-wrap}
+.message.user{background:#edf1ff;margin-left:auto}
+.message.assistant{background:#f3f6fa}
+.chat-input{display:flex;gap:9px;border-top:1px solid var(--border);padding-top:16px}
+.chat-input textarea{flex:1;resize:vertical;min-height:48px;max-height:130px}
+.citation{border-left:3px solid var(--blue);padding:10px 12px;
+ background:#f7f9ff;margin:10px 0;font-size:12px}
+.citation small{color:var(--muted)}
+.evidence-item{border:1px solid var(--border);padding:13px;
+ border-radius:9px;margin-bottom:10px;font-size:12px}
+.hidden{display:none!important}
+.notice{padding:12px;border-radius:8px;background:#fff5df;
+ color:#865c16;font-size:12px;margin:12px 0}
+.success{background:#e9f8f0;color:#16734f}
+.error{background:#fff0f0;color:#a83232}
+.footer{font-size:11px;color:var(--muted);padding:25px 0}
+@media(max-width:950px){
+ .sidebar{width:75px;padding:20px 8px}
+ .brand{font-size:0;padding:10px 5px 28px;text-align:center}
+ .brand:after{content:"A";font-size:22px}
+ .nav-label,.nav button .nav-text,.sidebar-bottom{display:none}
+ .nav button{justify-content:center;padding:14px 5px}
+ .stats{grid-template-columns:repeat(2,1fr)}
+ .two-col,.chat-layout{grid-template-columns:1fr}
+ .assistant-layout{grid-template-columns:minmax(0,1fr)}
+ .search-layout{grid-template-columns:minmax(0,1fr)}
+ .search-questions-pane{position:static;max-height:none}
+ #questionCatalog,#globalResults{max-height:460px}
+}
+@media(min-width:951px) and (max-width:1200px){
+ .assistant-layout{grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr)}
+ .assistant-layout>.card:last-child{grid-column:1/-1}
+}
+@media(max-width:600px){
+ .sidebar{width:58px}
+ .content{padding:18px 12px}
+ .topbar{padding:0 14px}
+ .stats{gap:9px}
+ .card{padding:14px}
+ .stat-value{font-size:23px}
+ .profile-grid{grid-template-columns:1fr}
+ .bulk-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bulk-row .bulk-file{grid-column:1/-1}
+ .assistant-layout>.card:last-child{grid-column:auto}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+ <div class="brand">ATS <span>WORKSPACE</span></div>
+ <div class="nav-label">WORKSPACE</div>
+ <nav class="nav">
+  <button class="active" data-page="dashboard"><span class="ico">▦</span><span class="nav-text">Dashboard</span></button>
+  <button data-page="candidates"><span class="ico">♙</span><span class="nav-text">Candidates</span></button>
+  <button data-page="search"><span class="ico">⌕</span><span class="nav-text">Candidate Search</span></button>
+  <button data-page="upload"><span class="ico">⇧</span><span class="nav-text">Resume Upload</span></button>
+  <button data-page="jobs"><span class="ico">▤</span><span class="nav-text">Jobs</span></button>
+  <button data-page="assistant"><span class="ico">✧</span><span class="nav-text">AI Recruiter</span></button>
+ </nav>
+ <div class="sidebar-bottom">ATS Recruiter Workspace<br>Local deployment</div>
+</aside>
+
+<main class="main">
+<header class="topbar">
+ <h2 id="topTitle">Recruiter Dashboard</h2>
+ <div class="top-actions">
+  <span class="muted" id="apiState">Checking API...</span>
+  <div class="avatar">R</div>
+ </div>
+</header>
+
+<div class="content">
+<section class="page active" id="page-dashboard">
+ <div class="page-heading">
+  <div><h1>Good to see you</h1><div class="subtitle">Recruitment overview and candidate activity</div></div>
+  <button class="btn btn-primary" onclick="showPage('upload')">＋ Upload resume</button>
+ </div>
+ <div class="grid stats">
+  <div class="card"><div class="stat-label">Candidates on page</div><div class="stat-value" id="statCandidates">—</div><div class="stat-note">Candidate list page size</div></div>
+  <div class="card"><div class="stat-label">Open jobs</div><div class="stat-value" id="statJobs">—</div><div class="stat-note">Jobs returned by backend</div></div>
+  <div class="card"><div class="stat-label">API status</div><div class="stat-value" id="statApi">—</div><div class="stat-note">Backend connectivity</div></div>
+  <div class="card"><div class="stat-label">RAG status</div><div class="stat-value">Ready to test</div><div class="stat-note">Grounding is checked per answer</div></div>
+ </div>
+ <div class="grid two-col">
+  <div class="card">
+   <div class="card-title">Recent candidates</div>
+   <div id="recentCandidates" class="empty">Loading candidates...</div>
+  </div>
+  <div class="card">
+   <div class="card-title">Quick actions</div>
+   <button class="btn btn-primary" style="width:100%;margin-bottom:10px" onclick="showPage('upload')">Upload a resume</button>
+   <button class="btn" style="width:100%;margin-bottom:10px" onclick="showPage('candidates')">Browse candidates</button>
+   <button class="btn" style="width:100%" onclick="showPage('assistant')">Ask AI recruiter</button>
+   <div class="notice">Candidate statistics are loaded from your existing ATS backend. No demo records are inserted.</div>
+  </div>
+ </div>
+</section>
+
+<section class="page" id="page-candidates">
+ <div class="page-heading">
+  <div><h1>Candidates</h1><div class="subtitle">Search and review candidate records</div></div>
+  <button class="btn btn-primary" onclick="showPage('upload')">＋ Upload resume</button>
+ </div>
+ <div class="toolbar">
+  <input class="field search" id="candidateSearch" placeholder="Search name, phone number or email..." oninput="renderCandidates()">
+  <button class="btn" onclick="loadCandidates()">↻ Refresh</button>
+ </div>
+ <div class="table-wrap">
+  <table><thead><tr><th>Candidate</th><th>Phone number</th><th>Email</th><th>Actions</th></tr></thead>
+  <tbody id="candidateRows"><tr><td colspan="4" class="empty">Loading...</td></tr></tbody></table>
+ </div>
+ <div id="candidateMessage" class="muted" style="margin-top:12px;font-size:12px"></div>
+ <div class="toolbar" style="justify-content:flex-end;margin-top:12px">
+  <button class="btn" id="candidatePrev" onclick="loadCandidates(candidatePage-1)" disabled>Previous</button>
+  <span class="muted" id="candidatePageLabel" style="align-self:center">Page 1</span>
+  <button class="btn" id="candidateNext" onclick="loadCandidates(candidatePage+1)" disabled>Next</button>
+ </div>
+</section>
+
+<section class="page" id="page-search">
+ <div class="page-heading"><div><h1>Candidate Search</h1><div class="subtitle">Search, compare and rank evidence across candidates</div></div></div>
+ <div class="search-layout">
+  <div class="card search-questions-pane">
+   <div class="card-title">Recruiter questions</div>
+   <form id="globalSearchForm">
+    <label class="muted" for="globalQuestion">Search by skills, role, experience or certification</label>
+    <textarea class="field" id="globalQuestion" required minlength="2" placeholder="Find candidates with Azure and Kubernetes experience..." style="width:100%;margin:8px 0 12px;min-height:92px"></textarea>
+    <div class="toolbar">
+     <button class="btn btn-primary" type="submit">Search candidates</button>
+     <button class="btn" type="button" onclick="rankGlobalCandidates()">Rank matches</button>
+     <button class="btn" type="button" onclick="compareSelectedCandidates()">Compare selected</button>
+    </div>
+   </form>
+   <div id="questionCatalog" class="muted">Loading predefined questions...</div>
+  </div>
+  <div class="card search-results-pane">
+   <div class="card-title">Top candidates <span class="muted" style="font-weight:400">· latest completed resumes from the last 6 months</span></div>
+   <div id="globalSearchMessage" class="muted" style="margin:0 0 12px"></div>
+   <div id="globalResults"><div class="empty">Submit a recruiter question to see matching candidates.</div></div>
+  </div>
+ </div>
+</section>
+
+<section class="page" id="page-upload">
+ <div class="page-heading"><div><h1>Resume upload</h1><div class="subtitle">Upload PDF or DOCX for ATS processing</div></div></div>
+  <div class="upload-mode-bar">
+   <button class="btn btn-primary" id="singleUploadTab" type="button" onclick="setUploadMode('single')">Single upload</button>
+   <button class="btn" id="bulkUploadTab" type="button" onclick="setUploadMode('bulk')">Bulk upload</button>
+  </div>
+  <div class="card" id="uploadSinglePanel" style="max-width:760px">
+  <div class="card-title">Candidate information</div>
+  <form id="uploadForm">
+   <label class="muted">Candidate phone number / identifier</label>
+   <input class="field" id="uploadPhone" required minlength="3" maxlength="30" placeholder="+15550101000" style="width:100%;margin:8px 0 18px">
+    <label class="muted" for="uploadFirstName">First name</label>
+    <input class="field" id="uploadFirstName" maxlength="100" placeholder="First name" style="width:100%;margin:8px 0 18px">
+    <label class="muted" for="uploadLastName">Last name</label>
+    <input class="field" id="uploadLastName" maxlength="100" placeholder="Last name" style="width:100%;margin:8px 0 18px">
+    <label class="muted" for="uploadEmail">Email</label>
+    <input class="field" id="uploadEmail" type="email" maxlength="255" placeholder="name@example.com" style="width:100%;margin:8px 0 18px">
+    <label class="muted" for="uploadKeywords">Keywords (comma separated)</label>
+    <input class="field" id="uploadKeywords" maxlength="1000" placeholder="AWS, cloud architecture, Terraform" style="width:100%;margin:8px 0 18px">
+   <label class="muted">Resume file (PDF or DOCX)</label>
+   <div class="upload-box">
+    <div style="font-size:32px">⇧</div>
+    <strong>Select a resume</strong>
+    <div class="muted" style="font-size:12px;margin-top:6px">PDF and Microsoft Word DOCX files</div>
+    <input type="file" id="resumeFile" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required>
+   </div>
+   <div id="uploadStatus" aria-live="polite"></div>
+   <button class="btn btn-primary" type="submit" style="margin-top:18px">Upload resume</button>
+  </form>
+  <div class="notice">Keywords are saved as recruiter supplied candidate tags. Resume evidence still comes from the uploaded document.</div>
+  </div>
+  <div class="card hidden" id="uploadBulkPanel">
+   <div class="card-title">Bulk resume upload</div>
+  <p class="muted" style="font-size:13px;margin-top:-6px">Add one candidate and resume per row, with keywords specific to that resume. Each file is processed separately so a failed row does not block the others.</p>
+   <div id="bulkRows"></div>
+   <div class="toolbar" style="margin-top:14px">
+    <button class="btn" type="button" onclick="addBulkRow()">＋ Add candidate row</button>
+    <button class="btn btn-primary" id="bulkUploadButton" type="button" onclick="uploadBulkResumes()">Upload all resumes</button>
+   </div>
+   <div id="bulkUploadStatus" class="bulk-results" aria-live="polite"></div>
+  <div class="notice">Use each candidate’s international phone number, for example +919876543210. Keywords are saved as recruiter supplied candidate tags; they are not treated as resume evidence.</div>
+  </div>
+</section>
+
+<section class="page" id="page-jobs">
+ <div class="page-heading"><div><h1>Jobs</h1><div class="subtitle">Job records from the ATS backend</div></div><button class="btn" onclick="loadJobs()">↻ Refresh</button></div>
+ <div class="table-wrap">
+  <table><thead><tr><th>Job</th><th>Details</th><th>Status</th></tr></thead>
+  <tbody id="jobRows"><tr><td colspan="3" class="empty">Loading jobs...</td></tr></tbody></table>
+ </div>
+ <div id="jobMessage" class="muted" style="margin-top:12px;font-size:12px"></div>
+</section>
+
+<section class="page" id="page-profile">
+ <div class="page-heading"><div><h1>Candidate profile</h1><div class="subtitle">Candidate details from the ATS backend</div></div><button class="btn" onclick="showPage('candidates')">← Back to candidates</button></div>
+ <div id="profileContent" class="empty">Select a candidate to view their profile.</div>
+</section>
+
+<section class="page" id="page-assistant">
+ <div class="page-heading"><div><h1>AI Recruiter Assistant</h1><div class="subtitle">Ask questions about a candidate's resume using RAG</div></div></div>
+ <div class="assistant-layout">
+  <div class="card chat-card">
+   <div class="card-title">Recruiter conversation</div>
+   <div class="toolbar">
+    <select class="field" id="chatCandidate" required style="flex:1">
+     <option value="">Select a candidate</option>
+    </select>
+    <select class="field" id="chatResume" style="flex:1">
+     <option value="">Latest completed resume</option>
+    </select>
+   </div>
+   <details class="evidence-item" style="margin:0 0 12px">
+    <summary class="link">Upload a resume to analyze here</summary>
+    <form id="assistantUploadForm" style="margin-top:12px">
+     <div class="toolbar" style="margin-bottom:8px">
+      <input class="field" id="assistantUploadPhone" required minlength="3" maxlength="30" placeholder="Phone / identifier, e.g. +919876543210" style="flex:1">
+      <input class="field" id="assistantUploadFirst" maxlength="100" placeholder="First name" style="flex:1">
+      <input class="field" id="assistantUploadLast" maxlength="100" placeholder="Last name" style="flex:1">
+     </div>
+     <div class="toolbar" style="margin-bottom:8px">
+      <input class="field" id="assistantUploadEmail" type="email" maxlength="255" placeholder="Email (optional)" style="flex:1">
+      <input class="field" id="assistantUploadKeywords" maxlength="1000" placeholder="Keywords for this resume (optional)" style="flex:1">
+     </div>
+     <label class="muted" for="assistantUploadFile">Resume file (PDF or DOCX)</label>
+     <input class="field" id="assistantUploadFile" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required style="width:100%;margin:7px 0">
+     <button class="btn btn-primary" type="submit">Upload and select resume</button>
+     <div id="assistantUploadStatus" class="role-brief-status" aria-live="polite"></div>
+    </form>
+   </details>
+    <label class="muted" for="chatQuestionPreset">Recruiter question library</label>
+    <select class="field" id="chatQuestionPreset" disabled style="width:100%;margin:8px 0 12px">
+     <option value="">Select a candidate and resume to load questions</option>
+    </select>
+   <div class="chat-messages" id="chatMessages">
+    <div class="message assistant">Select a candidate and ask about evidence from their latest completed resume.</div>
+   </div>
+   <form class="chat-input" id="chatForm">
+    <textarea class="field" id="chatQuestion" required minlength="2" placeholder="Ask about skills, experience, certifications or projects..."></textarea>
+    <button class="btn btn-primary" type="submit">Send</button>
+   </form>
+  </div>
+  <div class="card role-brief-card">
+   <div class="card-title">Role brief</div>
+   <p class="muted" style="font-size:12px;margin-top:-7px">Describe the role and ideal candidate. The analysis will use the candidate and resume selected in the conversation panel.</p>
+   <form id="roleBriefForm">
+    <label class="muted" for="roleBriefTitle">Job title</label>
+    <input class="field" id="roleBriefTitle" required maxlength="160" placeholder="e.g. Cloud Solutions Architect" style="width:100%;margin:7px 0 14px">
+    <label class="muted" for="roleBriefDescription">Candidate profile and requirements</label>
+    <textarea class="field" id="roleBriefDescription" required maxlength="3000" placeholder="Describe the experience, technical skills, responsibilities, certifications, and qualifications you are looking for..."></textarea>
+    <button class="btn btn-primary" type="submit" style="width:100%;margin-top:12px">Analyze selected resume</button>
+    <div id="roleBriefStatus" class="role-brief-status muted" aria-live="polite"></div>
+   </form>
+  </div>
+  <div class="card">
+   <div class="card-title">Evidence and grounding</div>
+   <div id="groundingPanel" class="muted" style="font-size:13px">Grounding status and citations will appear here after a response.</div>
+   <div class="notice">Review status means the answer could not be fully verified. Do not treat it as an accepted answer.</div>
+  </div>
+ </div>
+</section>
+
+<div class="footer">ATS Recruiter Workspace · Connected to your local FastAPI backend</div>
+</div>
+</main>
+</div>
+
+<script>
+const API_BASE = window.location.origin;
+let candidates = [];
+let jobs = [];
+let candidatePage = 0;
+const candidatePageSize = 25;
+const knownCandidates = new Map();
+
+function showPage(name) {
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ const page=document.getElementById("page-"+name);
+ if(page) page.classList.add("active");
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
+ const titles={dashboard:"Recruiter Dashboard",candidates:"Candidate Management",search:"Candidate Search",upload:"Resume Upload",jobs:"Jobs",assistant:"AI Recruiter Assistant",profile:"Candidate Profile"};
+ document.getElementById("topTitle").textContent=titles[name]||"ATS";
+ if(name==="candidates") loadCandidates();
+ if(name==="jobs") loadJobs();
+}
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+
+async function api(path, options={}) {
+ const response=await fetch(API_BASE+path,options);
+ const text=await response.text();
+ let data;
+ try{data=text?JSON.parse(text):{};}catch{data={detail:text};}
+ if(!response.ok) {
+  let detail=data?.detail??data?.message??("HTTP "+response.status);
+  if(Array.isArray(detail)) detail=detail.map(item=>{
+   const location=Array.isArray(item?.loc)?item.loc.join(" → "):"";
+   return [location,item?.msg].filter(Boolean).join(": ")||JSON.stringify(item);
+  }).join("; ");
+  else if(typeof detail==="object") detail=JSON.stringify(detail);
+  throw new Error(String(detail));
+ }
+ return data;
+}
+function listFrom(data) {
+ if(Array.isArray(data)) return data;
+ for(const key of ["items","results","candidates","jobs","data"]) if(Array.isArray(data?.[key])) return data[key];
+ return [];
+}
+function val(obj,keys) {
+ for(const key of keys) if(obj?.[key]!==undefined && obj[key]!==null && obj[key]!=="") return obj[key];
+ return "—";
+}
+function esc(v) {
+ return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function candidateName(c) {
+ const explicit=val(c,["full_name","candidate_name","name"]);
+ if(explicit!=="—") return explicit;
+ return [c?.first_name,c?.last_name].filter(Boolean).join(" ")||"Candidate";
+}
+function candidatePhone(c) {
+ return val(c,["phone_number","phone","mobile"]);
+}
+function candidateEmail(c) {
+ return val(c,["email","email_address"]);
+}
+function candidateId(c) {
+ return c?.candidate_id||candidatePhone(c);
+}
+function setMessage(id,msg,kind="") {
+ const el=document.getElementById(id);
+ el.className=kind?kind:"";
+ el.textContent=msg;
+}
+async function checkBackend() {
+ try {
+  await api("/health");
+  document.getElementById("apiState").textContent="● API connected";
+  document.getElementById("apiState").style.color="#12845b";
+  document.getElementById("statApi").textContent="Online";
+ } catch(e) {
+  document.getElementById("apiState").textContent="● API unavailable";
+  document.getElementById("apiState").style.color="#c34444";
+  document.getElementById("statApi").textContent="Offline";
+ }
+}
+async function loadCandidates(page=candidatePage) {
+ page=Math.max(0,page);
+ const tbody=document.getElementById("candidateRows");
+ tbody.innerHTML='<tr><td colspan="4" class="empty">Loading candidates...</td></tr>';
+ try {
+  const data=await api(`/api/v1/candidates/?skip=${page*candidatePageSize}&limit=${candidatePageSize+1}`);
+  const pageResults=listFrom(data);
+  const hasNext=pageResults.length>candidatePageSize;
+  candidates=pageResults.slice(0,candidatePageSize);
+  candidatePage=page;
+  candidates.forEach(c=>knownCandidates.set(candidateId(c),c));
+  document.getElementById("statCandidates").textContent=candidates.length;
+  renderCandidates();
+  renderRecent();
+  renderChatCandidateOptions();
+  document.getElementById("candidatePageLabel").textContent=`Page ${candidatePage+1}`;
+  document.getElementById("candidatePrev").disabled=candidatePage===0;
+  document.getElementById("candidateNext").disabled=!hasNext;
+  setMessage("candidateMessage",candidates.length+" candidate records on this page.");
+ } catch(e) {
+  tbody.innerHTML='<tr><td colspan="4" class="empty">Could not load candidates: '+esc(e.message)+'</td></tr>';
+  setMessage("candidateMessage",e.message,"error");
+ }
+}
+function renderCandidates() {
+ const q=(document.getElementById("candidateSearch")?.value||"").toLowerCase();
+ const rows=candidates.filter(c=>JSON.stringify(c).toLowerCase().includes(q));
+ document.getElementById("candidateRows").innerHTML=rows.length?rows.map(c=>`
+ <tr><td><strong>${esc(candidateName(c))}</strong></td>
+ <td>${esc(candidatePhone(c))}</td><td>${esc(candidateEmail(c))}</td>
+ <td><span class="link" onclick="openCandidate('${encodeURIComponent(candidateId(c))}')">View profile →</span>
+ &nbsp; <span class="link" onclick="askCandidate('${encodeURIComponent(candidateId(c))}')">Ask AI</span></td></tr>`).join(""):'<tr><td colspan="4" class="empty">No matching candidates found on this page.</td></tr>';
+}
+function renderRecent() {
+ const el=document.getElementById("recentCandidates");
+ const recent=candidates.slice(0,5);
+ el.innerHTML=recent.length?recent.map(c=>`
+ <div class="evidence-item"><strong>${esc(candidateName(c))}</strong><br>
+ <span class="muted">${esc(candidatePhone(c))} · ${esc(candidateEmail(c))}</span></div>`).join(""):'<div class="empty">No candidate records available.</div>';
+}
+async function openCandidate(phoneEncoded) {
+ const id=decodeURIComponent(phoneEncoded);
+ showPage("profile");
+ const el=document.getElementById("profileContent");
+ el.innerHTML="Loading candidate profile...";
+ try {
+  const data=await api("/api/v1/candidates/id/"+encodeURIComponent(id));
+  const c=data.candidate||{};
+  const resumes=data.resumes||[];
+  const extracted=c.profile_data?.resume_profile||{};
+  const skills=c.skills?.length?c.skills:(extracted.technologies||[]);
+  const list=(items)=>Array.isArray(items)&&items.length?items.map(item=>`<li>${esc(typeof item==="string"?item:item.text||item.value||JSON.stringify(item))}</li>`).join(""):'<li class="muted">Not established in the supplied resume evidence.</li>';
+  const certificationStatus=extracted.certification_status||{};
+  const certificationList=(extracted.certifications||[]).length?extracted.certifications.map(item=>`<li>${esc(item)} <span class="badge orange">${esc(certificationStatus[item]||"listed_unverified")}</span></li>`).join(""):'<li class="muted">Not established in the supplied resume evidence.</li>';
+  el.innerHTML=`<div class="grid profile-grid">
+   <div class="card"><div class="avatar" style="width:55px;height:55px;font-size:20px">C</div>
+   <h2>${esc(candidateName(c))}</h2><div class="profile-phone">${esc(candidatePhone(c))}</div>
+   <p>${esc(candidateEmail(c))}</p>
+  ${extracted.phone_number?`<p>Phone listed in resume: ${esc(extracted.phone_number)}</p>`:""}
+   <p>Experience: ${esc(c.experience_years??extracted.experience_years??"Not established")}</p>
+  ${extracted.source_filename?`<small class="muted">Extracted from ${esc(extracted.source_filename)} · ${esc(extracted.source_resume_id||"")}</small>`:""}
+   <button class="btn btn-primary" onclick="askCandidate('${encodeURIComponent(id)}')">Ask AI about candidate</button></div>
+   <div class="card"><div class="card-title">Skills and technologies</div><ul>${list(skills)}</ul>
+    <div class="card-title" style="margin-top:18px">Certifications</div><ul>${certificationList}</ul>
+    <div class="card-title" style="margin-top:18px">Education</div><ul>${list(extracted.education)}</ul>
+    <div class="card-title" style="margin-top:18px">Employment history</div><ul>${list(extracted.employment_history)}</ul>
+    <div class="card-title" style="margin-top:18px">Resume files</div>
+    ${resumes.length?resumes.map(r=>`<div class="evidence-item"><strong>${esc(r.original_filename)}</strong><br><span class="badge ${r.processing_status==="COMPLETED"?"green":r.processing_status==="FAILED"?"red":"orange"}">${esc(r.processing_status)}</span><br><small>${esc(r.resume_id)} · ${esc(r.uploaded_at||"")}</small>${r.processing_error?`<div class="error">${esc(r.processing_error)}</div>`:""}</div>`).join(""):'<div class="muted">No resumes attached.</div>'}
+   </div>
+  </div>`;
+ } catch(e) {
+  el.innerHTML='<div class="notice error">Could not load profile: '+esc(e.message)+'</div>';
+ }
+}
+function renderChatCandidateOptions() {
+ const select=document.getElementById("chatCandidate");
+ if(!select) return;
+ const selected=select.value;
+ select.innerHTML='<option value="">Select a candidate</option>'+Array.from(knownCandidates.values()).map(c=>`<option value="${esc(candidateId(c))}">${esc(candidateName(c))} · ${esc(candidatePhone(c))}</option>`).join("");
+ if(knownCandidates.has(selected)) select.value=selected;
+}
+async function loadCandidateResumeOptions(id) {
+ const select=document.getElementById("chatResume");
+ const questionSelect=document.getElementById("chatQuestionPreset");
+ select.innerHTML='<option value="">Latest completed resume</option>';
+ questionSelect.disabled=true;
+ questionSelect.innerHTML='<option value="">Select a candidate and resume to load questions</option>';
+ if(!id) return;
+ try {
+  const profile=await api("/api/v1/candidates/id/"+encodeURIComponent(id));
+  let completedCount=0;
+  for(const resume of profile.resumes||[]) {
+   const option=new Option(`${resume.original_filename} · ${resume.processing_status}`,resume.resume_id);
+   option.disabled=resume.processing_status!=="COMPLETED";
+   if(resume.processing_status==="COMPLETED") completedCount+=1;
+   select.add(option);
+  }
+  if(completedCount) {
+   await populateChatQuestionCatalog();
+  } else {
+   questionSelect.innerHTML='<option value="">No completed resume available</option>';
+  }
+ } catch(error) {
+  setMessage("groundingPanel","Could not load candidate resumes: "+error.message,"error");
+ }
+}
+
+async function populateChatQuestionCatalog() {
+ const select=document.getElementById("chatQuestionPreset");
+ select.disabled=true;
+ select.innerHTML='<option value="">Loading recruiter questions...</option>';
+ try {
+  const data=await api("/api/v1/chat/questions");
+  const categories=data.categories||[];
+  const questionCount=categories.reduce((count,category)=>count+category.questions.length,0);
+  if(questionCount!==25) throw new Error(`Expected 25 questions; received ${questionCount}`);
+
+  select.replaceChildren(new Option("Choose a recruiter question...",""));
+  for(const category of categories) {
+   const group=document.createElement("optgroup");
+   group.label=category.category.replaceAll("_"," ");
+   for(const question of category.questions) {
+    group.appendChild(new Option(question,question));
+   }
+   select.appendChild(group);
+  }
+  select.disabled=false;
+ } catch(error) {
+  select.innerHTML='<option value="">Could not load questions: '+esc(error.message)+'</option>';
+  setMessage("groundingPanel","Question library unavailable: "+error.message,"error");
+ }
+}
+function askCandidate(candidateIdEncoded) {
+ const id=decodeURIComponent(candidateIdEncoded);
+ const select=document.getElementById("chatCandidate");
+ if(!Array.from(select.options).some(option=>option.value===id)) {
+  select.add(new Option(`Candidate · ${id}`,id));
+ }
+ select.value=id;
+ loadCandidateResumeOptions(id);
+ showPage("assistant");
+ document.getElementById("chatQuestion").focus();
+}
+async function loadJobs() {
+ const tbody=document.getElementById("jobRows");
+ tbody.innerHTML='<tr><td colspan="3" class="empty">Loading jobs...</td></tr>';
+ try {
+  const data=await api("/api/v1/jobs/");
+  jobs=listFrom(data);
+  document.getElementById("statJobs").textContent=jobs.length;
+  tbody.innerHTML=jobs.length?jobs.map(j=>`<tr>
+   <td><strong>${esc(val(j,["title","job_title","name","role"]))}</strong></td>
+   <td>${esc(val(j,["description","department","location"]))}</td>
+   <td><span class="badge">${esc(val(j,["status","state"]))}</span></td>
+  </tr>`).join(""):'<tr><td colspan="3" class="empty">No jobs returned by backend.</td></tr>';
+  setMessage("jobMessage",jobs.length+" job records returned.");
+ } catch(e) {
+  tbody.innerHTML='<tr><td colspan="3" class="empty">Could not load jobs: '+esc(e.message)+'</td></tr>';
+  setMessage("jobMessage",e.message,"error");
+ }
+}
+let bulkRowSequence=0;
+function setUploadMode(mode) {
+ const bulk=mode==="bulk";
+ document.getElementById("uploadSinglePanel").classList.toggle("hidden",bulk);
+ document.getElementById("uploadBulkPanel").classList.toggle("hidden",!bulk);
+ document.getElementById("singleUploadTab").classList.toggle("btn-primary",!bulk);
+ document.getElementById("bulkUploadTab").classList.toggle("btn-primary",bulk);
+ if(bulk&&!document.querySelector(".bulk-row")) addBulkRow();
+}
+function addBulkRow() {
+ const id=++bulkRowSequence;
+ const row=document.createElement("div");
+ row.className="bulk-row";
+ row.dataset.rowId=id;
+ row.innerHTML=`
+  <div class="bulk-field"><label for="bulkPhone${id}">Phone / identifier</label><input class="field" id="bulkPhone${id}" maxlength="30" placeholder="+919876543210"></div>
+  <div class="bulk-field"><label for="bulkFirst${id}">First name</label><input class="field" id="bulkFirst${id}" maxlength="100" placeholder="First name"></div>
+  <div class="bulk-field"><label for="bulkLast${id}">Last name</label><input class="field" id="bulkLast${id}" maxlength="100" placeholder="Last name"></div>
+  <div class="bulk-field"><label for="bulkEmail${id}">Email</label><input class="field" id="bulkEmail${id}" type="email" maxlength="255" placeholder="name@example.com"></div>
+  <div class="bulk-field bulk-file"><label for="bulkFile${id}">Resume (PDF or DOCX)</label><input class="field" id="bulkFile${id}" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div>
+  <div class="bulk-field"><label for="bulkKeywords${id}">Keywords for this resume</label><input class="field" id="bulkKeywords${id}" maxlength="1000" placeholder="AWS, Terraform"></div>
+  <button class="btn remove-row" type="button" aria-label="Remove candidate row" onclick="removeBulkRow(${id})">Remove</button>`;
+ document.getElementById("bulkRows").appendChild(row);
+}
+function removeBulkRow(id) {
+ const row=document.querySelector(`.bulk-row[data-row-id="${id}"]`);
+ if(row&&document.querySelectorAll(".bulk-row").length>1) row.remove();
+}
+async function uploadBulkResumes() {
+ const rows=[...document.querySelectorAll(".bulk-row")];
+ const status=document.getElementById("bulkUploadStatus");
+ const button=document.getElementById("bulkUploadButton");
+ const ready=[];
+ for(const row of rows) {
+  const id=row.dataset.rowId;
+  const phone=document.getElementById(`bulkPhone${id}`).value.trim();
+  const file=document.getElementById(`bulkFile${id}`).files[0];
+  if(!phone&&!file) continue;
+  if(!phone||!file) {
+   status.innerHTML='<div class="notice error">Every started row needs a phone number and a resume file.</div>';
+   return;
+  }
+  if(!/\.(pdf|docx)$/i.test(file.name)) {
+   status.innerHTML=`<div class="notice error">${esc(file.name)}: only PDF and DOCX files are supported.</div>`;
+   return;
+  }
+  const keywords=document.getElementById(`bulkKeywords${id}`).value.trim();
+  ready.push({id,phone,file,keywords});
+ }
+ if(!ready.length) {
+  status.innerHTML='<div class="notice error">Add at least one candidate with a resume file before uploading.</div>';
+  return;
+ }
+ button.disabled=true;
+ let succeeded=0;
+ status.innerHTML=`<div class="notice">Uploading ${ready.length} resume${ready.length===1?"":"s"}…</div><div id="bulkRowResults"></div>`;
+ const resultList=document.getElementById("bulkRowResults");
+ for(const item of ready) {
+  const first=document.getElementById(`bulkFirst${item.id}`).value.trim();
+  const last=document.getElementById(`bulkLast${item.id}`).value.trim();
+  const email=document.getElementById(`bulkEmail${item.id}`).value.trim();
+  const line=document.createElement("div");
+  line.className="notice";
+  line.textContent=`Uploading ${item.file.name}…`;
+  resultList.appendChild(line);
+  const form=new FormData();
+  form.append("file",item.file);
+  form.append("phone_number",item.phone);
+  form.append("first_name",first);
+  form.append("last_name",last);
+  form.append("email",email);
+  form.append("keywords",item.keywords);
+  try {
+   const result=await api("/api/v1/resumes/upload",{method:"POST",body:form});
+   succeeded++;
+   line.className="notice success";
+   line.textContent=`✓ Successfully uploaded ${item.file.name} · ${result.processing_status||"accepted"}`;
+  } catch(err) {
+   line.className="notice error";
+   line.textContent=`✕ ${item.file.name}: ${err.message}`;
+  }
+ }
+ const summary=document.createElement("div");
+ summary.className=`notice ${succeeded===ready.length?"success":"error"}`;
+ summary.textContent=`Bulk upload complete: ${succeeded} of ${ready.length} resume${ready.length===1?"":"s"} processed successfully.`;
+ status.insertBefore(summary,resultList);
+ button.disabled=false;
+ if(succeeded) await loadCandidates();
+}
+document.getElementById("uploadForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const phone=document.getElementById("uploadPhone").value.trim();
+ const file=document.getElementById("resumeFile").files[0];
+ const status=document.getElementById("uploadStatus");
+ if(!file) return;
+ if(!/\.(pdf|docx)$/i.test(file.name)) {
+  status.innerHTML='<div class="notice error">Only PDF and DOCX files are supported.</div>';return;
+ }
+ status.innerHTML='<div class="notice">Uploading resume. Please wait...</div>';
+ try {
+  const form=new FormData();
+  form.append("file",file);
+  form.append("phone_number",phone);
+  form.append("first_name",document.getElementById("uploadFirstName").value.trim());
+  form.append("last_name",document.getElementById("uploadLastName").value.trim());
+  form.append("email",document.getElementById("uploadEmail").value.trim());
+  form.append("keywords",document.getElementById("uploadKeywords").value.trim());
+  const result=await api("/api/v1/resumes/upload",{method:"POST",body:form});
+  status.innerHTML='<div class="notice success">Upload accepted by backend.<br><pre style="white-space:pre-wrap">'+esc(JSON.stringify(result,null,2))+'</pre></div>';
+  await loadCandidates();
+ } catch(err) {
+  status.innerHTML='<div class="notice error">Upload failed: '+esc(err.message)+
+   '<br>Check the backend upload schema and required multipart field names.</div>';
+ }
+});
+function addMessage(text,role) {
+ const box=document.getElementById("chatMessages");
+ const div=document.createElement("div");
+ div.className="message "+role;
+ div.textContent=text;
+ box.appendChild(div);
+ box.scrollTop=box.scrollHeight;
+ return div;
+}
+document.getElementById("assistantUploadForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const status=document.getElementById("assistantUploadStatus");
+ const file=document.getElementById("assistantUploadFile").files[0];
+ if(!file||!/\.(pdf|docx)$/i.test(file.name)) {
+  status.className="role-brief-status error";
+  status.textContent="Choose a PDF or DOCX resume file.";
+  return;
+ }
+ const button=event.currentTarget.querySelector('button[type="submit"]');
+ button.disabled=true;
+ status.className="role-brief-status muted";
+ status.textContent="Uploading and processing resume…";
+ const form=new FormData();
+ form.append("file",file);
+ form.append("phone_number",document.getElementById("assistantUploadPhone").value.trim());
+ form.append("first_name",document.getElementById("assistantUploadFirst").value.trim());
+ form.append("last_name",document.getElementById("assistantUploadLast").value.trim());
+ form.append("email",document.getElementById("assistantUploadEmail").value.trim());
+ form.append("keywords",document.getElementById("assistantUploadKeywords").value.trim());
+ try {
+  const result=await api("/api/v1/resumes/upload",{method:"POST",body:form});
+  const profile=await api("/api/v1/candidates/id/"+encodeURIComponent(result.candidate_id));
+  if(profile.candidate) knownCandidates.set(candidateId(profile.candidate),profile.candidate);
+  renderChatCandidateOptions();
+  document.getElementById("chatCandidate").value=result.candidate_id;
+  await loadCandidateResumeOptions(result.candidate_id);
+  document.getElementById("chatResume").value=result.resume_id;
+  status.className="role-brief-status success";
+  status.textContent=`Successfully uploaded and processed ${file.name}. It is selected in the conversation panel; you can ask questions or analyze it against a role brief.`;
+  addMessage(`Resume uploaded and selected: ${file.name}. You can now ask questions or run a role fit analysis.` ,"assistant");
+  await loadCandidates(0);
+  document.getElementById("chatCandidate").value=result.candidate_id;
+  document.getElementById("chatResume").value=result.resume_id;
+ } catch(error) {
+  status.className="role-brief-status error";
+  status.textContent="Upload failed: "+error.message;
+ } finally {
+  button.disabled=false;
+ }
+});
+function renderGrounding(data) {
+ const panel=document.getElementById("groundingPanel");
+ const good=data.grounded===true && data.decision==="accept";
+ const citations=Array.isArray(data.citations)?data.citations:[];
+ panel.innerHTML=`<div style="margin-bottom:12px"><span class="badge ${good?"green":"orange"}">${good?"GROUNDED / ACCEPTED":esc(data.decision||"NOT VERIFIED").toUpperCase()}</span></div>
+ <div class="muted" style="font-size:12px">Grounded: <strong>${data.grounded===true?"Yes":"No"}</strong></div>
+ <div class="muted" style="font-size:12px;margin:5px 0 15px">Citations: ${citations.length}</div>`+
+ citations.map(c=>`<div class="citation"><strong>[${esc(c.citation_id||"C?")}] ${esc(c.section_name||"Resume evidence")}</strong>
+ <div style="margin-top:7px">${esc(c.source_text||"No source text supplied")}</div>
+ <small>${esc(c.original_filename||"")} · Chunk ${esc(c.chunk_index??"—")}</small></div>`).join("");
+}
+document.getElementById("chatForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const question=document.getElementById("chatQuestion").value.trim();
+ const candidateId=document.getElementById("chatCandidate").value;
+ const resume=document.getElementById("chatResume").value.trim();
+ if(!question||!candidateId)return;
+ addMessage(question,"user");
+ document.getElementById("chatQuestion").value="";
+ const pending=addMessage("Searching candidate evidence and generating an answer...","assistant");
+ try {
+  const payload={question,candidate_id:candidateId};
+  if(resume) payload.resume_id=resume;
+  const data=await api("/api/v1/chat/",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(payload)
+  });
+  pending.textContent=data.answer||"The backend returned no answer.";
+  const status=data.grounded===true&&data.decision==="accept"?"Grounded and accepted":"Not verified — "+(data.decision||"review");
+  pending.textContent+="\n\n"+status;
+  renderGrounding(data);
+ } catch(err) {
+  pending.textContent="The recruiter request failed: "+err.message;
+  document.getElementById("groundingPanel").innerHTML='<div class="notice error">'+esc(err.message)+'</div>';
+ }
+});
+
+document.getElementById("roleBriefForm").addEventListener("submit",event=>{
+ event.preventDefault();
+ const candidateId=document.getElementById("chatCandidate").value;
+ const title=document.getElementById("roleBriefTitle").value.trim();
+ const description=document.getElementById("roleBriefDescription").value.trim();
+ const status=document.getElementById("roleBriefStatus");
+ if(!candidateId) {
+  status.className="role-brief-status error";
+  status.textContent="Select a candidate and resume in the conversation panel first.";
+  return;
+ }
+ const candidate=document.getElementById("chatCandidate").selectedOptions[0]?.textContent||"the selected candidate";
+ const resume=document.getElementById("chatResume").selectedOptions[0]?.textContent||"latest completed resume";
+ const question=`Assess the selected candidate's resume for fit with this role. Job title: ${title}. Candidate profile and requirements: ${description}. Compare each requirement with evidence in the selected resume. Summarize supported matches, missing or unclear qualifications, and relevant experience. Cite resume evidence for each conclusion. Do not infer qualifications that are not present.`;
+ document.getElementById("chatQuestion").value=question;
+ status.className="role-brief-status muted";
+ status.textContent=`Role fit question sent for ${candidate} · ${resume}. Review the answer and grounding evidence in the conversation.`;
+ document.getElementById("chatForm").requestSubmit();
+});
+
+document.getElementById("chatCandidate").addEventListener("change",event=>{
+ loadCandidateResumeOptions(event.target.value);
+});
+
+document.getElementById("chatResume").addEventListener("change",event=>{
+ const candidateId=document.getElementById("chatCandidate").value;
+ const questionSelect=document.getElementById("chatQuestionPreset");
+ if(candidateId&&event.target.value) {
+  populateChatQuestionCatalog();
+ } else if(candidateId) {
+  populateChatQuestionCatalog();
+ } else {
+  questionSelect.disabled=true;
+  questionSelect.innerHTML='<option value="">Select a candidate and resume to load questions</option>';
+ }
+});
+
+document.getElementById("chatQuestionPreset").addEventListener("change",event=>{
+ if(event.target.value) {
+  document.getElementById("chatQuestion").value=event.target.value;
+  document.getElementById("chatQuestion").focus();
+ }
+});
+
+function renderGlobalResults(data) {
+ const host=document.getElementById("globalResults");
+ const results=data.results||[];
+ results.forEach(candidate=>knownCandidates.set(candidate.candidate_id,candidate));
+ renderChatCandidateOptions();
+ if(!results.length) {
+  host.innerHTML='<div class="empty">'+esc(data.message||"No candidates matched with sufficient evidence.")+'</div>';
+  return;
+ }
+ host.innerHTML=results.map(candidate=>`
+  <article class="card" style="margin:12px 0">
+   <div style="display:flex;gap:12px;align-items:flex-start">
+    <input type="checkbox" class="compareCandidate" value="${esc(candidate.candidate_id)}" aria-label="Select ${esc(candidate.candidate_name)} for comparison">
+    <div style="flex:1;min-width:0">
+     <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <strong>${esc(candidate.candidate_name)}</strong><span class="badge">Rank ${esc(candidate.rank)} · ${esc(candidate.rank_score)}</span>
+     </div>
+     <div class="muted" style="font-size:12px">${esc(candidate.candidate_id)} · ${esc(candidate.email||"No email on record")} · ${esc(candidate.experience_years??"Experience not established")}${candidate.experience_years!=null?" years":""}</div>
+     <div style="margin:8px 0">${esc((candidate.skills||[]).join(", ")||"No structured skills on record")}</div>
+     ${(candidate.matched_evidence||[]).map(evidence=>`<div class="citation"><strong>${esc(evidence.section_name||"Resume evidence")}</strong><div>${esc(evidence.source_text)}</div><small>${esc(evidence.resume_id)} · ${esc(evidence.chunk_id)} · ${esc(evidence.original_filename||"")}</small></div>`).join("")}
+     <button class="btn" type="button" onclick="askCandidate('${encodeURIComponent(candidate.candidate_id)}')">Ask AI about candidate</button>
+    </div>
+   </div>
+  </article>`).join("");
+}
+
+async function runGlobalSearch(endpoint="/api/v1/search/candidates") {
+ const question=document.getElementById("globalQuestion").value.trim();
+ if(!question) return;
+ const message=document.getElementById("globalSearchMessage");
+ message.textContent="Searching resume evidence across candidates...";
+ try {
+  const data=await api(endpoint,{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({question,top_k:5})
+  });
+  renderGlobalResults(data);
+  message.textContent=`${data.count} candidate matches for this query.`;
+ } catch(error) {
+  document.getElementById("globalResults").innerHTML='<div class="notice error">Search failed: '+esc(error.message)+'</div>';
+  message.textContent="";
+ }
+}
+
+document.getElementById("globalSearchForm").addEventListener("submit",event=>{
+ event.preventDefault();
+ runGlobalSearch();
+});
+
+function rankGlobalCandidates() {
+ runGlobalSearch("/api/v1/search/rank");
+}
+
+async function compareSelectedCandidates() {
+ const candidateIds=Array.from(document.querySelectorAll(".compareCandidate:checked")).map(input=>input.value);
+ const question=document.getElementById("globalQuestion").value.trim();
+ if(candidateIds.length<2) {
+  setMessage("globalSearchMessage","Select at least two matched candidates to compare.","error");
+  return;
+ }
+ if(candidateIds.length>5) {
+  setMessage("globalSearchMessage","Select no more than five candidates to compare.","error");
+  return;
+ }
+ try {
+  const data=await api("/api/v1/search/compare",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({question,candidate_ids:candidateIds,top_k:candidateIds.length})
+  });
+  renderGlobalResults(data);
+  setMessage("globalSearchMessage",`Evidence grouped separately for ${data.count} selected candidates.`);
+ } catch(error) {
+  setMessage("globalSearchMessage","Comparison failed: "+error.message,"error");
+ }
+}
+
+async function loadQuestionCatalog() {
+ const host = document.getElementById("questionCatalog");
+ if (!host) return;
+
+ try {
+  const data = await api("/api/v1/chat/questions");
+  const categories = data.categories || [];
+
+  host.innerHTML = categories.map(category => `
+   <div style="margin:12px 0">
+    <div style="font-weight:700;text-transform:capitalize;margin-bottom:7px">
+     ${esc(category.category.replaceAll("_"," "))}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px">
+     ${category.questions.map(question => `
+      <button type="button"
+       class="btn"
+       style="text-align:left;white-space:normal"
+      onclick="selectRecruiterQuestion(this)"
+       data-question="${esc(question)}">
+       ${esc(question)}
+      </button>
+     `).join("")}
+    </div>
+   </div>
+  `).join("");
+
+  const count = categories.reduce((n,c) => n + c.questions.length, 0);
+  if (count !== 25) throw new Error("Expected 25 questions; received " + count);
+ } catch (error) {
+  host.innerHTML = '<div class="notice error">Could not load question catalog: ' +
+    esc(error.message) + '</div>';
+ }
+}
+
+function selectRecruiterQuestion(button) {
+ const question = button.getAttribute("data-question");
+ const input = document.getElementById("globalQuestion");
+ input.value = question;
+ input.focus();
+}
+
+(async function init(){
+ await checkBackend();
+ await loadQuestionCatalog();
+ await loadCandidates();
+ await loadJobs();
+})();
+</script>
+</body>
+</html>
