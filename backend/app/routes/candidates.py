@@ -17,12 +17,40 @@ from app.schemas.candidate import (
     CandidateSummaryResponse,
 )
 from app.schemas.resume import CandidateProfileResponse, ResumeDetail, ResumeSummary
+from app.services.resume_scoring import score_resume_text
 
 
 router = APIRouter(
     prefix="/candidates",
     tags=["Candidates"],
 )
+
+
+@router.get("/resume-scores")
+def list_completed_resume_scores(
+    db: Session = Depends(get_db),
+):
+    rows = (
+        db.query(Resume, Candidate)
+        .join(Candidate, Candidate.candidate_id == Resume.candidate_id)
+        .filter(Resume.processing_status == "COMPLETED")
+        .order_by(Resume.uploaded_at.desc())
+        .all()
+    )
+    items = []
+    for resume, candidate in rows:
+        items.append({
+            "candidate_id": candidate.candidate_id,
+            "candidate_name": " ".join(
+                part for part in (candidate.first_name, candidate.last_name) if part
+            ) or "Candidate",
+            "phone_number": candidate.phone_number,
+            "resume_id": str(resume.resume_id),
+            "original_filename": resume.original_filename,
+            "uploaded_at": resume.uploaded_at.isoformat() if resume.uploaded_at else None,
+            **score_resume_text(resume.extracted_text),
+        })
+    return {"count": len(items), "items": items}
 
 
 @router.get("/id/{candidate_id}", response_model=CandidateProfileResponse)
@@ -48,6 +76,47 @@ def get_candidate_profile(
         candidate=candidate,
         resumes=[ResumeSummary.model_validate(resume) for resume in resumes],
     )
+
+
+@router.get("/id/{candidate_id}/resumes/{resume_id}/score")
+def score_candidate_resume(
+    candidate_id: str,
+    resume_id: UUID,
+    db: Session = Depends(get_db),
+):
+    resume = (
+        db.query(Resume)
+        .filter(
+            Resume.candidate_id == candidate_id,
+            Resume.resume_id == resume_id,
+        )
+        .first()
+    )
+    if not resume:
+        raise HTTPException(status_code=404, detail="Resume not found for candidate")
+    if resume.processing_status != "COMPLETED":
+        raise HTTPException(
+            status_code=409,
+            detail="Only completed resumes can be scored",
+        )
+
+    candidate = db.query(Candidate).filter(
+        Candidate.candidate_id == candidate_id
+    ).first()
+    if not candidate:
+        raise HTTPException(status_code=404, detail="Candidate not found")
+
+    return {
+        "candidate_id": candidate.candidate_id,
+        "candidate_name": " ".join(
+            part for part in (candidate.first_name, candidate.last_name) if part
+        ) or "Candidate",
+        "phone_number": candidate.phone_number,
+        "resume_id": str(resume.resume_id),
+        "original_filename": resume.original_filename,
+        "uploaded_at": resume.uploaded_at.isoformat() if resume.uploaded_at else None,
+        **score_resume_text(resume.extracted_text),
+    }
 
 
 @router.get(

@@ -92,6 +92,18 @@ tbody tr:hover{background:#fafcff}
 .role-brief-card{height:fit-content}
 .role-brief-card textarea{width:100%;min-height:210px;resize:vertical}
 .role-brief-status{font-size:12px;margin-top:10px}
+.score-table-wrap{overflow:auto;margin-top:14px}
+.score-table{min-width:1050px}
+.score-table td,.score-table th{padding:9px 10px;font-size:12px}
+.score-pill{display:inline-block;min-width:42px;text-align:center;padding:5px 7px;border-radius:16px;font-weight:700;background:#edf1f7;color:#526174}
+.score-pill.mid{background:#fff3df;color:#9b6518}
+.score-pill.good{background:#e8efff;color:#3152bd}
+.score-pill.high{background:#e5f6ee;color:#12845b}
+.score-breakdown{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;padding:12px 0}
+.score-category-detail{border:1px solid var(--border);border-radius:8px;padding:10px;font-size:12px}
+.score-category-detail ul{padding-left:17px;margin:8px 0 0}
+.score-category-detail li{margin:6px 0}
+.score-category-detail small{display:block;color:var(--muted);margin-top:3px;line-height:1.45}
 .search-layout{display:grid;grid-template-columns:minmax(340px,.9fr) minmax(0,1.2fr);gap:18px;align-items:start}
 .search-questions-pane{position:sticky;top:90px;max-height:calc(100vh - 112px);overflow:auto}
 .search-results-pane{min-height:540px}
@@ -363,6 +375,26 @@ tbody tr:hover{background:#fafcff}
    <div id="groundingPanel" class="muted" style="font-size:13px">Grounding status and citations will appear here after a response.</div>
    <div class="notice">Review status means the answer could not be fully verified. Do not treat it as an accepted answer.</div>
   </div>
+ </div>
+ <div class="card" style="margin-top:18px">
+  <div class="card-title">Resume scorecards</div>
+  <p class="muted" style="font-size:12px">Each category adds five evidence signals, each scored 0–2. Overall score is the equal-weight average of AWS, Azure, GCP, DevOps, AI, Networking &amp; Security, and Pre-sales. Scores are calculated from phrases in the resume and show their evidence; a zero means “not evidenced here,” not that the candidate lacks the skill.</p>
+  <details class="evidence-item">
+   <summary class="link">How each score is calculated</summary>
+   <ul style="font-size:12px;line-height:1.6;margin-bottom:0">
+    <li><strong>Relevant evidence:</strong> 0 = no matching terms; 1 = one relevant term; 2 = multiple distinct terms.</li>
+    <li><strong>Hands-on work:</strong> 0 = no action shown; 1 = one action; 2 = multiple distinct actions (such as implemented, deployed, or configured).</li>
+    <li><strong>Complexity and scale:</strong> 0 = not shown; 1 = one scale/complexity marker; 2 = multiple markers (such as production, enterprise, or multi-region).</li>
+    <li><strong>Ownership:</strong> 0 = not shown; 1 = contributed or supported; 2 = directly led, designed, or owned the work.</li>
+    <li><strong>Results and impact:</strong> 0 = no outcome shown; 1 = qualitative result; 2 = quantified result.</li>
+   </ul>
+  </details>
+  <div class="toolbar">
+   <button class="btn btn-primary" type="button" onclick="rateSelectedResume()">Rate selected resume</button>
+   <button class="btn" type="button" onclick="rateAllResumes()">Rate all completed resumes</button>
+  </div>
+  <div id="resumeScoreStatus" class="muted" aria-live="polite"></div>
+  <div id="resumeScoreResults"></div>
  </div>
 </section>
 
@@ -812,6 +844,77 @@ document.getElementById("chatForm").addEventListener("submit",async e=>{
   document.getElementById("groundingPanel").innerHTML='<div class="notice error">'+esc(err.message)+'</div>';
  }
 });
+
+const scoreCategoryOrder=["aws","azure","gcp","devops","ai","networking_security","presales"];
+function scorePill(score) {
+ const n=Number(score)||0;
+ const tone=n>=9?"high":n>=6?"good":n>=3?"mid":"";
+ return `<span class="score-pill ${tone}">${n}/10</span>`;
+}
+function renderResumeScorecards(scorecards) {
+ const host=document.getElementById("resumeScoreResults");
+ if(!scorecards?.length) {
+  host.innerHTML='<div class="empty">No completed resumes are available to score.</div>';
+  return;
+ }
+ const categoryLabels={aws:"AWS",azure:"Azure",gcp:"GCP",devops:"DevOps",ai:"AI",networking_security:"Networking &amp; Security",presales:"Pre-sales"};
+ host.innerHTML=`<div class="score-table-wrap"><table class="score-table"><thead><tr>
+  <th>Candidate</th><th>Resume</th><th>AWS</th><th>Azure</th><th>GCP</th><th>DevOps</th><th>AI</th><th>Networking &amp; Security</th><th>Pre-sales</th><th>Overall</th><th>Evidence</th>
+ </tr></thead><tbody>${scorecards.map((item,index)=>{
+  const byKey=Object.fromEntries((item.categories||[]).map(category=>[category.key,category]));
+  const details=scoreCategoryOrder.map(key=>{
+   const category=byKey[key]||{label:categoryLabels[key],score:0,signals:[]};
+   const signals=(category.signals||[]).map(signal=>`<li><strong>${esc(signal.label)}: ${esc(signal.score)}/2</strong><small>${esc(signal.evidence)}</small></li>`).join("");
+   return `<div class="score-category-detail"><strong>${esc(category.label||categoryLabels[key])} ${scorePill(category.score)}</strong><ul>${signals}</ul></div>`;
+  }).join("");
+  return `<tr><td><strong>${esc(item.candidate_name||"Candidate")}</strong><br><small>${esc(item.phone_number||"")}</small></td>
+   <td>${esc(item.original_filename||"Resume")}<br><small>${esc(item.uploaded_at||"")}</small></td>
+   ${scoreCategoryOrder.map(key=>`<td>${scorePill(byKey[key]?.score||0)}</td>`).join("")}
+   <td><strong>${Number(item.overall_score||0).toFixed(1)}/10</strong></td>
+   <td><details><summary>Show calculation</summary><div class="score-breakdown">${details}</div></details></td></tr>`;
+ }).join("")}</tbody></table></div>`;
+}
+async function rateSelectedResume() {
+ const status=document.getElementById("resumeScoreStatus");
+ const candidateId=document.getElementById("chatCandidate").value;
+ if(!candidateId) {
+  status.className="notice error";
+  status.textContent="Select a candidate in the recruiter conversation first.";
+  return;
+ }
+ status.className="muted";
+ status.textContent="Scoring the selected resume evidence...";
+ try {
+  let resumeId=document.getElementById("chatResume").value;
+  if(!resumeId) {
+   const profile=await api("/api/v1/candidates/id/"+encodeURIComponent(candidateId));
+   const latest=(profile.resumes||[]).find(resume=>resume.processing_status==="COMPLETED");
+   if(!latest) throw new Error("No completed resume is available for this candidate.");
+   resumeId=latest.resume_id;
+  }
+  const result=await api(`/api/v1/candidates/id/${encodeURIComponent(candidateId)}/resumes/${encodeURIComponent(resumeId)}/score`);
+  renderResumeScorecards([result]);
+  status.className="notice success";
+  status.textContent=`Scored ${result.original_filename}. Each category shows its five 0–2 signals and supporting resume text.`;
+ } catch(error) {
+  status.className="notice error";
+  status.textContent="Could not score selected resume: "+error.message;
+ }
+}
+async function rateAllResumes() {
+ const status=document.getElementById("resumeScoreStatus");
+ status.className="muted";
+ status.textContent="Scoring every completed resume...";
+ try {
+  const result=await api("/api/v1/candidates/resume-scores");
+  renderResumeScorecards(result.items||[]);
+  status.className="notice success";
+  status.textContent=`Scored ${result.count||0} completed resumes. Expand “Show calculation” for the five signals and resume text behind each category score.`;
+ } catch(error) {
+  status.className="notice error";
+  status.textContent="Could not score all resumes: "+error.message;
+ }
+}
 
 document.getElementById("roleBriefForm").addEventListener("submit",event=>{
  event.preventDefault();
